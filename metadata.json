@@ -1,0 +1,6 @@
+{
+  "name": "SANKALP-ICU",
+  "description": "Multi-Facility Clinical Decision Support System for early ICU patient deterioration surveillance, care-bundle auditing, and hub-and-spoke resource prioritization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

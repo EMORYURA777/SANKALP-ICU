@@ -1,0 +1,313 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #F5F7F9;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F0F3F6;
+  --color-border-hairline: #DDE3EA;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #5B6B7F;
+
+  --color-command: #0F3D5E;
+  --color-command-hover: #0B2E47;
+  --color-command-soft: #EAF1F6;
+
+  --color-critical: #B91C1C;
+  --color-critical-soft: #FEF2F2;
+  --color-high: #B45309;
+  --color-high-soft: #FFFBEB;
+  --color-moderate: #0369A1;
+  --color-moderate-soft: #F0F9FF;
+  --color-low: #15803D;
+  --color-low-soft: #F0FDF4;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, .font-data {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 11px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  aside,
+  header,
+  footer,
+  .no-print,
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  .print-full-width {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-only-header {
+    display: block !important;
+  }
+
+  /* Scoped print mode: Bedside SBAR Handover & Transfer Packet (portaled to body) */
+  body.printing-sbar #root {
+    display: none !important;
+  }
+
+  body.printing-sbar #sbar-print-root {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  body.printing-sbar #sbar-print-root .sbar-modal-chrome {
+    display: none !important;
+  }
+
+  /* Scoped print mode: Clinical Pharmacist Intervention & Acceptance Summary (portaled to body) */
+  body.printing-rx #root {
+    display: none !important;
+  }
+
+  body.printing-rx #rx-print-root {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Scoped print mode: Multi-Bed Ward Handover Roster Sheet (portaled to body) */
+  body.printing-roster #root {
+    display: none !important;
+  }
+
+  body.printing-roster #roster-print-root {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  body.printing-roster #roster-print-root .roster-modal-chrome {
+    display: none !important;
+  }
+}
+
+/* Night-Shift Dim Mode — low-glare slate-navy palette for dark ICU bays (screen only) */
+@media screen {
+  html.night-shift {
+    color-scheme: dark;
+    background-color: #0B1220;
+    color: #E2E8F0;
+  }
+
+  html.night-shift body {
+    background-color: #0B1220;
+    color: #E2E8F0;
+  }
+
+  html.night-shift .bg-\[\#F5F7F9\],
+  html.night-shift .bg-\[\#F5F8FA\],
+  html.night-shift .bg-\[\#F0F3F6\],
+  html.night-shift .bg-\[\#F8FAFC\],
+  html.night-shift .bg-\[\#F8FAFC\]\/80 {
+    background-color: #0F172A !important;
+  }
+
+  html.night-shift .bg-white {
+    background-color: #162033 !important;
+  }
+
+  html.night-shift .bg-\[\#EAF1F6\] {
+    background-color: #1E334F !important;
+  }
+
+  html.night-shift .bg-\[\#FEF2F2\] {
+    background-color: #2E151B !important;
+  }
+
+  html.night-shift .bg-\[\#FFFBEB\] {
+    background-color: #2C2111 !important;
+  }
+
+  html.night-shift .bg-\[\#F0F9FF\] {
+    background-color: #10283D !important;
+  }
+
+  html.night-shift .bg-\[\#F0FDF4\] {
+    background-color: #10291D !important;
+  }
+
+  html.night-shift .bg-\[\#E2E8F0\] {
+    background-color: #283548 !important;
+  }
+
+  html.night-shift .border-\[\#DDE3EA\],
+  html.night-shift .border-\[\#E2E8F0\],
+  html.night-shift .border-\[\#E8EDF2\],
+  html.night-shift .border-\[\#CBD5E1\] {
+    border-color: #2A3A50 !important;
+  }
+
+  html.night-shift .border-\[\#FECACA\],
+  html.night-shift .border-\[\#FCA5A5\] {
+    border-color: #6B212A !important;
+  }
+
+  html.night-shift .border-\[\#FDE68A\] {
+    border-color: #6B4D18 !important;
+  }
+
+  html.night-shift .divide-\[\#DDE3EA\] > *,
+  html.night-shift .divide-\[\#E2E8F0\] > *,
+  html.night-shift .divide-\[\#E8EDF2\] > *,
+  html.night-shift .divide-\[\#EEF2F6\] > * {
+    border-color: #233146 !important;
+  }
+
+  html.night-shift .divide-\[\#FECACA\]\/80 > * {
+    border-color: #562027 !important;
+  }
+
+  html.night-shift .text-\[\#0F172A\],
+  html.night-shift .text-\[\#1E293B\] {
+    color: #F1F5F9 !important;
+  }
+
+  html.night-shift .text-\[\#334155\] {
+    color: #CBD5E1 !important;
+  }
+
+  html.night-shift .text-\[\#475569\],
+  html.night-shift .text-\[\#5B6B7F\],
+  html.night-shift .text-\[\#64748B\] {
+    color: #94A3B8 !important;
+  }
+
+  html.night-shift .text-\[\#0F3D5E\] {
+    color: #7CC4FA !important;
+  }
+
+  html.night-shift .text-\[\#B91C1C\],
+  html.night-shift .text-\[\#991B1B\],
+  html.night-shift .text-\[\#7F1D1D\] {
+    color: #FCA5A5 !important;
+  }
+
+  html.night-shift .text-\[\#B45309\],
+  html.night-shift .text-\[\#92400E\],
+  html.night-shift .text-\[\#78350F\] {
+    color: #FCD34D !important;
+  }
+
+  html.night-shift .text-\[\#15803D\] {
+    color: #86EFAC !important;
+  }
+
+  html.night-shift .text-\[\#0369A1\] {
+    color: #7DD3FC !important;
+  }
+
+  html.night-shift .hover\:bg-\[\#F8FAFC\]:hover,
+  html.night-shift .hover\:bg-\[\#F5F8FA\]:hover,
+  html.night-shift .hover\:bg-\[\#F0F3F6\]:hover {
+    background-color: #1D2B42 !important;
+  }
+
+  html.night-shift .hover\:bg-\[\#EAF1F6\]:hover {
+    background-color: #243B59 !important;
+  }
+
+  html.night-shift .hover\:bg-\[\#FEE2E2\]:hover {
+    background-color: #3E1B22 !important;
+  }
+
+  html.night-shift .hover\:text-\[\#0F172A\]:hover {
+    color: #F8FAFC !important;
+  }
+
+  html.night-shift .bg-\[\#0F3D5E\] {
+    background-color: #1E5F8A !important;
+  }
+
+  html.night-shift .hover\:bg-\[\#0B2E47\]:hover {
+    background-color: #2671A3 !important;
+  }
+
+  html.night-shift input,
+  html.night-shift select,
+  html.night-shift textarea {
+    background-color: #0F172A !important;
+    color: #F1F5F9 !important;
+    border-color: #33455E !important;
+  }
+
+  html.night-shift input::placeholder,
+  html.night-shift textarea::placeholder {
+    color: #64748B !important;
+  }
+}

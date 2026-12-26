@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private clinical user profile scoped strictly to its authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "facilityAffiliation": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["clinician", "pharmacist", "nodal_officer"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ShiftSnapshot": {
+      "title": "ShiftSnapshot",
+      "description": "Pseudonymized multi-facility ICU telemetry shift snapshot saved for cross-device review. Never contains raw patient PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shiftLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "sourceFormats": {
+          "type": "array",
+          "description": "Bounded list (max 5) of detected input format tokens."
+        },
+        "facilityCount": {
+          "type": "number"
+        },
+        "patientCount": {
+          "type": "number"
+        },
+        "criticalCount": {
+          "type": "number"
+        },
+        "highCount": {
+          "type": "number"
+        },
+        "redactionCount": {
+          "type": "number"
+        },
+        "facilities": {
+          "type": "array",
+          "description": "Bounded list (max 25) of pseudonymized facility metadata objects."
+        },
+        "patients": {
+          "type": "array",
+          "description": "Bounded list (max 60) of pseudonymized patient telemetry objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shiftLabel",
+        "status",
+        "sourceFormats",
+        "facilityCount",
+        "patientCount",
+        "criticalCount",
+        "highCount",
+        "redactionCount",
+        "facilities",
+        "patients",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BedAudit": {
+      "title": "BedAudit",
+      "description": "Per-bed clinical pharmacist review, SpO2 Scale 2 flag, and care-bundle checklist sign-off scoped under a parent ShiftSnapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shiftId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "bedToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "spo2Scale2": {
+          "type": "boolean"
+        },
+        "pharmacistReviewed": {
+          "type": "boolean"
+        },
+        "pharmacistNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "checkedActionIds": {
+          "type": "array",
+          "description": "Bounded list (max 25) of checked care-bundle and medication-safety action IDs."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shiftId",
+        "facilityId",
+        "bedToken",
+        "spo2Scale2",
+        "pharmacistReviewed",
+        "pharmacistNote",
+        "checkedActionIds",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents readable and writable only by the authenticated owner."
+    },
+    "/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/ShiftSnapshot" },
+      "description": "Saved pseudonymized multi-facility ICU shift snapshots owned by the creating user."
+    },
+    "/shifts/{shiftId}/bedAudits/{bedId}": {
+      "schema": { "$ref": "#/entities/BedAudit" },
+      "description": "Per-bed checklist sign-offs, SpO2 Scale 2 toggle, and pharmacist medication-safety reviews under an owned shift."
+    }
+  }
+}

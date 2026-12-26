@@ -1,0 +1,204 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isParentShiftOwner(shiftId) {
+      return exists(/databases/$(database)/documents/shifts/$(shiftId))
+        && get(/databases/$(database)/documents/shifts/$(shiftId)).data.ownerId == request.auth.uid;
+    }
+
+    function isParentShiftActive(shiftId) {
+      return get(/databases/$(database)/documents/shifts/$(shiftId)).data.status == 'active';
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'facilityAffiliation', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('facilityAffiliation' in data) || (data.facilityAffiliation is string && data.facilityAffiliation.size() <= 80))
+        && data.role in ['clinician', 'pharmacist', 'nodal_officer']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShiftSnapshot(data) {
+      return data.keys().hasAll([
+          'ownerId', 'shiftLabel', 'status', 'sourceFormats',
+          'facilityCount', 'patientCount', 'criticalCount', 'highCount', 'redactionCount',
+          'facilities', 'patients', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shiftLabel', 'status', 'sourceFormats',
+          'facilityCount', 'patientCount', 'criticalCount', 'highCount', 'redactionCount',
+          'facilities', 'patients', 'transferStatuses', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.shiftLabel is string && data.shiftLabel.size() >= 1 && data.shiftLabel.size() <= 120
+        && data.status in ['active', 'archived']
+        && data.sourceFormats is list && data.sourceFormats.size() <= 5
+        && (data.sourceFormats.size() == 0 || data.sourceFormats[0] is string)
+        && data.facilityCount is number && data.facilityCount >= 0 && data.facilityCount <= 25
+        && data.patientCount is number && data.patientCount >= 0 && data.patientCount <= 60
+        && data.criticalCount is number && data.criticalCount >= 0 && data.criticalCount <= 60
+        && data.highCount is number && data.highCount >= 0 && data.highCount <= 60
+        && data.redactionCount is number && data.redactionCount >= 0 && data.redactionCount <= 500
+        && data.facilities is list && data.facilities.size() <= 25
+        && (data.facilities.size() == 0 || data.facilities[0] is map)
+        && data.patients is list && data.patients.size() <= 60
+        && (data.patients.size() == 0 || data.patients[0] is map)
+        && (!('transferStatuses' in data) || (data.transferStatuses is map && data.transferStatuses.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBedAudit(data, shiftId) {
+      return data.keys().hasAll([
+          'ownerId', 'shiftId', 'facilityId', 'bedToken',
+          'spo2Scale2', 'pharmacistReviewed', 'pharmacistNote', 'checkedActionIds', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shiftId', 'facilityId', 'bedToken',
+          'spo2Scale2', 'pharmacistReviewed', 'pharmacistNote', 'checkedActionIds',
+          'liveOverride', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.shiftId is string && data.shiftId == shiftId
+        && data.facilityId is string && data.facilityId.size() >= 1 && data.facilityId.size() <= 32
+        && data.bedToken is string && data.bedToken.size() >= 1 && data.bedToken.size() <= 32
+        && data.spo2Scale2 is bool
+        && data.pharmacistReviewed is bool
+        && data.pharmacistNote is string && data.pharmacistNote.size() <= 400
+        && data.checkedActionIds is list && data.checkedActionIds.size() <= 25
+        && (data.checkedActionIds.size() == 0 || data.checkedActionIds[0] is string)
+        && (!('liveOverride' in data) || (data.liveOverride is map && data.liveOverride.size() <= 16))
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (Strict Owner-Only Private Profile) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'facilityAffiliation', 'role', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- Collection: /shifts/{shiftId} (Pseudonymized Saved Shifts) ---
+    match /shifts/{shiftId} {
+      allow get: if isValidId(shiftId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(shiftId)
+        && isValidShiftSnapshot(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(shiftId)
+        && isValidShiftSnapshot(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'active'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update shift telemetry snapshot / counts / label / transfer statuses
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'shiftLabel', 'facilities', 'patients', 'transferStatuses',
+            'facilityCount', 'patientCount', 'criticalCount', 'highCount', 'updatedAt'
+          ]) ||
+          // Action 2: Archive shift (terminal transition)
+          (incoming().status == 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 3: Update transfer statuses map on active shift
+          incoming().diff(existing()).affectedKeys().hasOnly(['transferStatuses', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(shiftId)
+        && existing().ownerId == request.auth.uid;
+
+      // --- Subcollection: /shifts/{shiftId}/bedAudits/{bedId} (Master Gate) ---
+      match /bedAudits/{bedId} {
+        allow get: if isValidId(shiftId)
+          && isValidId(bedId)
+          && isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isParentShiftOwner(shiftId);
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isParentShiftOwner(shiftId);
+        allow create: if isVerifiedUser()
+          && isValidId(shiftId)
+          && isValidId(bedId)
+          && isValidBedAudit(incoming(), shiftId)
+          && incoming().updatedAt == request.time
+          && isParentShiftOwner(shiftId)
+          && isParentShiftActive(shiftId);
+        allow update: if isVerifiedUser()
+          && isValidId(shiftId)
+          && isValidId(bedId)
+          && isValidBedAudit(incoming(), shiftId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().shiftId == existing().shiftId
+          && incoming().facilityId == existing().facilityId
+          && incoming().bedToken == existing().bedToken
+          && incoming().updatedAt == request.time
+          && isParentShiftOwner(shiftId)
+          && isParentShiftActive(shiftId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'spo2Scale2', 'pharmacistReviewed', 'pharmacistNote', 'checkedActionIds',
+            'liveOverride', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(shiftId)
+          && isValidId(bedId)
+          && existing().ownerId == request.auth.uid
+          && isParentShiftOwner(shiftId);
+      }
+    }
+  }
+}
